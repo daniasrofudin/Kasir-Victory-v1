@@ -48,14 +48,18 @@ main{padding:6px 14px 210px;max-width:720px;margin:0 auto}
 .seg button.on{background:var(--putih);color:var(--teks);box-shadow:0 1px 3px rgba(60,40,20,.12)}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .tp{position:relative;min-height:74px;border-radius:18px;border:2px solid transparent;font-weight:600;font-size:13.5px;padding:10px 2px 8px;line-height:1.15;display:flex;flex-direction:column;align-items:center;gap:6px}
-.tp .dot{width:28px;height:28px;border-radius:50%;display:block}
+.tp .dot{width:30px;height:30px;display:block;flex-shrink:0}.tp i.dot{border-radius:50%}
+.grid.g3{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:column}
+.grid.g3 .tp{min-width:0;min-height:68px;padding:8px 4px 7px;gap:5px;font-size:14px}
+.grid.g3 .tp .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+svg.si,i.si{width:18px;height:18px;flex-shrink:0;display:inline-block}i.si{width:12px;height:12px;border-radius:50%}
 .tp:active{transform:scale(.96)}
 .tp.sel{border-color:var(--teks)}
 .tp .badge{position:absolute;top:4px;right:5px;background:var(--teks);color:var(--balik);border-radius:999px;font-size:11.5px;min-width:19px;line-height:19px;padding:0 4px;font-weight:700}
 .tp small{font-size:10.5px;color:var(--oranye);font-weight:700}
 .slots{display:flex;flex-wrap:wrap;gap:6px;min-height:34px;margin-bottom:10px;align-items:center}
 .slot{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:6px 10px;font-size:13.5px;font-weight:600}
-.slot i{width:12px;height:12px;border-radius:50%;display:inline-block}
+.slot i{width:12px;height:12px;border-radius:50%;display:inline-block}.slot svg.si{width:18px;height:18px}
 .slot em{font-style:normal;color:var(--abu);margin-left:2px}
 .racikbox{margin-top:12px;border:1px solid var(--garis);border-radius:18px;padding:12px}
 .racikbox small{display:block}
@@ -318,6 +322,10 @@ nav button:active{transform:scale(.92)}
 .ponpita{background:var(--sel);border-radius:18px;padding:10px 12px;margin-bottom:12px}
 .ponpita span{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--coklat2);margin-bottom:8px}.ponpita svg.i{width:16px;height:16px}
 .ponpita .seg{margin:0;background:var(--putih)}
+.ponpita .seg button{border:2px solid var(--garis);font-size:15px;padding:10px 6px}
+.ponpita .seg button.on{background:var(--bar);color:#fff;border-color:var(--bar);font-weight:800;box-shadow:0 2px 6px rgba(60,40,20,.25)}
+[data-tema=malam] .ponpita .seg button.on{background:var(--mentega);color:#1F1A17;border-color:var(--mentega)}
+.ponpita .tujuan{display:block;margin-top:8px;font-size:13px;font-weight:700;color:var(--coklat2)}.ponpita .tujuan b{color:var(--teks)}
 body.lv-own.lv-pon{font-family:var(--huruf-bawaan)}
 .cartbar.pon{bottom:0;padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -364,7 +372,7 @@ var DEFAULT_CFG = {
   bahan: [],
   bahanInfo: []
 };
-var APP_VERSI = '3.9';
+var APP_VERSI = '3.10';
 var CFG_KEYS = ['karyawan','jadwal','kategori','batasKeluar','toleransi','member','members','biaya','bahan','bahanInfo'];
 
 var cfg = load('cfg', DEFAULT_CFG);
@@ -436,6 +444,20 @@ function topColor(n){ var k = String(n||'').toLowerCase();
   for(var i=0;i<WARNA.length;i++) if(k.indexOf(WARNA[i][0])>=0) return {c:WARNA[i][1], bg:WARNA[i][2]};
   var h = 0; for(var j=0;j<k.length;j++) h = (h*31 + k.charCodeAt(j)) % 9973; var w = WARNA_LAIN[h % WARNA_LAIN.length]; return {c:w[0], bg:w[1]}; }
 
+var IKON_RASA = {"coklat": "<rect x=\"8\" y=\"4\" width=\"24\" height=\"32\" rx=\"3\" fill=\"#7A4A2E\" stroke=\"#1F1A17\" stroke-width=\"2.4\"/><path d=\"M8.5 14.5 H31.5 M8.5 25 H31.5 M20 4.5 V35.5\" stroke=\"#4A2A16\" stroke-width=\"2\" fill=\"none\"/><path d=\"M11 8 H17\" stroke=\"#A8724D\" stroke-width=\"2\" stroke-linecap=\"round\"/>", "keju": "<path d=\"M3 30 L36 10 V33 H3 Z\" fill=\"#F5C842\" stroke=\"#1F1A17\" stroke-width=\"2.4\" stroke-linejoin=\"round\"/><circle cx=\"28\" cy=\"24\" r=\"3\" fill=\"#D9A21C\"/><circle cx=\"18\" cy=\"28\" r=\"2\" fill=\"#D9A21C\"/><circle cx=\"32\" cy=\"16\" r=\"1.6\" fill=\"#D9A21C\"/>", "pisang": "<path d=\"M8 9 C5 24 16 35 33 32 C35.5 31.5 35.5 27.5 33 27.5 C20 28 13 21 12.5 9 C12.5 6.5 8.5 6.5 8 9 Z\" fill=\"#F2D04B\" stroke=\"#1F1A17\" stroke-width=\"2.4\" stroke-linejoin=\"round\"/><path d=\"M10 8 L10.5 3.5\" stroke=\"#5A3420\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M11 18 C13 24 18 28 25 29.5\" stroke=\"#C9A227\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/>", "stroberi": "<path d=\"M20 37 C10 31 5.5 22 8 15 C10 11 30 11 32 15 C34.5 22 30 31 20 37 Z\" fill=\"#D9486A\" stroke=\"#1F1A17\" stroke-width=\"2.4\" stroke-linejoin=\"round\"/><path d=\"M11 14 L15 7 L20 11 L25 7 L29 14 Z\" fill=\"#5BB04E\" stroke=\"#1F1A17\" stroke-width=\"2.2\" stroke-linejoin=\"round\"/><circle cx=\"15\" cy=\"20\" r=\"1.3\" fill=\"#FFE6A8\"/><circle cx=\"25\" cy=\"20\" r=\"1.3\" fill=\"#FFE6A8\"/><circle cx=\"20\" cy=\"24\" r=\"1.3\" fill=\"#FFE6A8\"/><circle cx=\"16\" cy=\"28\" r=\"1.3\" fill=\"#FFE6A8\"/><circle cx=\"24\" cy=\"28\" r=\"1.3\" fill=\"#FFE6A8\"/>", "bluberi": "<circle cx=\"20\" cy=\"12\" r=\"8\" fill=\"#4E5FCC\" stroke=\"#1F1A17\" stroke-width=\"2.4\"/><circle cx=\"12\" cy=\"27\" r=\"8.5\" fill=\"#4E5FCC\" stroke=\"#1F1A17\" stroke-width=\"2.4\"/><circle cx=\"28\" cy=\"27\" r=\"8.5\" fill=\"#4E5FCC\" stroke=\"#1F1A17\" stroke-width=\"2.4\"/><path d=\"M18 10 L22 14 M22 10 L18 14 M10 25 L14 29 M14 25 L10 29 M26 25 L30 29 M30 25 L26 29\" stroke=\"#26306E\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>", "kacang": "<g transform=\"rotate(-35 20 20)\"><path d=\"M20 3 C28 3 29 12 25.5 16 C24.5 18 24.5 22 25.5 24 C29 28 28 37 20 37 C12 37 11 28 14.5 24 C15.5 22 15.5 18 14.5 16 C11 12 12 3 20 3 Z\" fill=\"#D49A5E\" stroke=\"#1F1A17\" stroke-width=\"2.4\" stroke-linejoin=\"round\"/><path d=\"M17 9 L18 10 M22 8 L23 9 M17 29 L18 30 M22 31 L23 32 M20 12 L21 13 M20 27 L21 28\" stroke=\"#8A5A2E\" stroke-width=\"1.8\" stroke-linecap=\"round\"/></g>", "oreo": "<rect x=\"7\" y=\"16\" width=\"26\" height=\"8\" fill=\"#FFF6E8\" stroke=\"#1F1A17\" stroke-width=\"2.2\"/><rect x=\"4\" y=\"7\" width=\"32\" height=\"10\" rx=\"5\" fill=\"#2E2E2E\" stroke=\"#1F1A17\" stroke-width=\"2.4\"/><rect x=\"4\" y=\"23\" width=\"32\" height=\"10\" rx=\"5\" fill=\"#2E2E2E\" stroke=\"#1F1A17\" stroke-width=\"2.4\"/><path d=\"M10 12 H12 M16 12 H18 M22 12 H24 M28 12 H30 M10 28 H12 M16 28 H18 M22 28 H24 M28 28 H30\" stroke=\"#5A5A5A\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>", "yupi": "<g fill=\"#8B4FD6\" stroke=\"#1F1A17\" stroke-width=\"2.2\"><circle cx=\"14\" cy=\"5.5\" r=\"3\"/><circle cx=\"26\" cy=\"5.5\" r=\"3\"/><circle cx=\"13\" cy=\"34\" r=\"3.8\"/><circle cx=\"27\" cy=\"34\" r=\"3.8\"/><circle cx=\"9\" cy=\"21\" r=\"3.4\"/><circle cx=\"31\" cy=\"21\" r=\"3.4\"/><ellipse cx=\"20\" cy=\"25\" rx=\"9.5\" ry=\"10\"/><circle cx=\"20\" cy=\"11\" r=\"7.5\"/></g><circle cx=\"17.5\" cy=\"10\" r=\"1.2\" fill=\"#1F1A17\"/><circle cx=\"22.5\" cy=\"10\" r=\"1.2\" fill=\"#1F1A17\"/><path d=\"M15 21 C16 19 18 18.5 19 19\" stroke=\"#C9A6F2\" stroke-width=\"2\" fill=\"none\" stroke-linecap=\"round\"/>"};
+var IKON_ALIAS = [['coklat','coklat'],['cokelat','coklat'],['choco','coklat'],['keju','keju'],['cheese','keju'],['pisang','pisang'],['banana','pisang'],['stro','stroberi'],['blu','bluberi'],['kacang','kacang'],['oreo','oreo'],['yupi','yupi'],['jeli','yupi']];
+/* Ikon rasa (v3.10). Rasa tanpa ikon tetap memakai bulatan warna. */
+function ikonRasa(n, cls){ var k = String(n||'').toLowerCase(), key = '';
+  for(var i=0;i<IKON_ALIAS.length;i++) if(k.indexOf(IKON_ALIAS[i][0])>=0){ key = IKON_ALIAS[i][1]; break; }
+  if(key && IKON_RASA[key]) return '<svg class="'+(cls||'ikr')+'" viewBox="0 0 40 40" aria-hidden="true">'+IKON_RASA[key]+'</svg>';
+  return '<i class="'+(cls||'ikr')+' bul" style="background:'+topColor(n).c+'"></i>'; }
+/* Urutan tombol topping: 3 kolom, kolom kiri dari atas ke bawah = Coklat, Oreo, Pisang (v3.10) */
+var KOLOM_KIRI = ['Coklat','Oreo','Pisang'];
+function urutTopping(list){ var depan = [], sisa = [];
+  KOLOM_KIRI.forEach(function(n){ list.forEach(function(t){ if(String(t.nama).toLowerCase()===n.toLowerCase()) depan.push(t); }); });
+  list.forEach(function(t){ if(depan.indexOf(t)<0) sisa.push(t); });
+  return depan.concat(sisa); }
+function gridRows(n){ return 'grid-template-rows:repeat('+Math.max(1, Math.ceil(n/3))+',auto)'; }
 /* Paket outlet: isi racikan, mis. "Keju+Coklat, Coklat+Pisang x2" */
 function parseIsi(txt){
   var out = [];
@@ -543,11 +565,12 @@ function viewKasirInti(mode){
   var c = countsOf(ui.racik), k = kanalInfo(ui.kanal);
   h += '<div class="card"><div class="ch"><b>Racik topping</b><span>tap 2× = dobel</span></div><div class="slots">';
   if(!ui.racik.length) h += '<span class="hint">Belum ada topping · 1 topping '+rp(k.base)+', tambahan +'+rp(k.extra)+(cfg.toppings.some(function(t){return t.premium;})?', premium +'+rp(k.prem):'')+'</span>';
-  ui.racik.forEach(function(n, i){ var col = topColor(n); h += '<button class="slot" style="background:'+col.bg+'" data-a="unslot" data-i="'+i+'"><i style="background:'+col.c+'"></i>'+esc(n)+'<em>×</em></button>'; });
-  h += '</div><div class="grid">';
-  activeToppings().forEach(function(t){
+  ui.racik.forEach(function(n, i){ var col = topColor(n); h += '<button class="slot" style="background:'+col.bg+'" data-a="unslot" data-i="'+i+'">'+ikonRasa(n,'si')+esc(n)+'<em>×</em></button>'; });
+  var tlist = urutTopping(activeToppings());
+  h += '</div><div class="grid g3" style="'+gridRows(tlist.length)+'">';
+  tlist.forEach(function(t){
     var n = c[t.nama]||0, col = topColor(t.nama);
-    h += '<button class="tp'+(n?' sel':'')+'" style="background:'+col.bg+'" data-a="top" data-v="'+esc(t.nama)+'"><i class="dot" style="background:'+col.c+'"></i>'+esc(t.nama)+(t.premium?'<small>★ premium</small>':'')+(n>1?'<b class="badge">'+n+'</b>':'')+'</button>';
+    h += '<button class="tp'+(n?' sel':'')+'" style="background:'+col.bg+'" data-a="top" data-v="'+esc(t.nama)+'">'+ikonRasa(t.nama,'dot')+'<span class="nm">'+esc(t.nama)+'</span>'+(t.premium?'<small>★ premium</small>':'')+(n>1?'<b class="badge">'+n+'</b>':'')+'</button>';
   });
   h += '</div>';
   if(ui.racik.length){
@@ -766,7 +789,9 @@ function simpanTransaksi(){
   pruneLog(); save('txlog', txLog);
   ui.cart = []; ui.racik = []; ui.qty = 1; ui.member = null; ui.mq = '';
   var kemb = rec.terima - total;
-  pay = {metode: pay.metode==='GrabFood'?'Tunai':pay.metode, terima:0, catatan:'', tukar:false, hadiah:false};
+  /* v3.10: setelah transaksi selesai, kembali ke Offline + Tunai */
+  pay = {metode:'Tunai', terima:0, catatan:'', tukar:false, hadiah:false};
+  ui.kanal = kanalOffline();
   sheet('<div class="sheet" style="text-align:center"><div class="ok-ic">✓</div><h2>Transaksi tersimpan</h2><div class="muted">'+esc(rec.kanal)+' · '+esc(rec.bayar)+' · '+num(rec.pcs)+' pcs</div><div class="big">'+rp(rec.total)+'</div>'+
     (rec.bayar==='Tunai' ? '<div class="kv" style="font-size:18px"><span>Kembalian</span><b style="color:var(--hijau)">'+rp(kemb)+'</b></div>' : '')+
     (mem ? '<div class="kv"><span>👤 '+esc(mem.nama)+'</span><b>+'+plus+(minus?' / −'+minus:'')+' poin · saldo '+num(log.saldoSesudah)+'</b></div>' : '')+
@@ -1831,6 +1856,7 @@ function ownKasBatal(id){
 }
 
 /* ---- Mode Pemilik: pesanan online (v3.6) ---- */
+function kanalOffline(){ var ks = kanalList(); var off = ks.filter(function(k){ return /offline|outlet|toko/i.test(k.nama); })[0] || ks[0] || cfg.kanal[0]; return off ? off.nama : ui.kanal; }
 function onlineKanal(){ var on = cfg.kanal.filter(function(k){ return /online/i.test(k.nama); })[0]; return on ? on.nama : (cfg.kanal[0]||{}).nama; }
 function fetchOwnOnline(diam){
   var t = ui.own.onl || (ui.own.onl = {});
@@ -2195,7 +2221,7 @@ function ponTutupRacik(simpanIsi){
 function renderPonRacik(){
   var p = ponSiap(), outs = ponOutlets();
   var h = '<header><button class="hbtn" data-a="ponkembali" aria-label="Kembali">'+ic('back')+'</button><div class="brand"><small>Mode Pemilik · harga '+esc(ui.kanal.replace(' (WA/IG/TikTok)',''))+'</small><b>Pesanan online</b></div>'+syncPill()+'</header>';
-  h += '<main id="main"><div class="ponpita"><span>'+ic('cart')+' Dikirim ke outlet</span><div class="seg">'+outs.map(function(o){ return '<button data-a="ponout" data-v="'+esc(o)+'" class="'+(p.outlet===o?'on':'')+'">'+esc(o)+'</button>'; }).join('')+'</div></div>'+viewKasirInti('onl')+'</main>';
+  h += '<main id="main"><div class="ponpita"><span>'+ic('cart')+' Dikirim ke outlet</span><div class="seg">'+outs.map(function(o){ return '<button data-a="ponout" data-v="'+esc(o)+'" class="'+(p.outlet===o?'on':'')+'">'+(p.outlet===o?'✓ ':'')+esc(o)+'</button>'; }).join('')+'</div><small class="tujuan">Tujuan: <b>'+esc(p.outlet||'-')+'</b></small></div>'+viewKasirInti('onl')+'</main>';
   if(ui.racik.length){
     var t = cartTotals(), hr = racikPrice(ui.racik, ui.kanal);
     h += '<div class="cartbar pon"><div class="in"><div class="info"'+(ui.cart.length?' data-a="cart"':'')+'>'+(ui.cart.length?num(t.pcs)+' pcs<b>'+rp(t.total)+'</b>':'Racikan<b>'+rp(hr)+'</b>')+'</div>'+
@@ -2342,7 +2368,7 @@ function renderAcf(){
     '<div class="qtybox"><div><b>Jumlah paket</b><small>desimal boleh, mis. 1,25</small></div><div class="step"><button data-a="acfjml" data-v="-1" aria-label="Kurangi">−</button><input class="inp qin" data-f="jml" inputmode="decimal" value="'+fmtJml(f.jml)+'"><button data-a="acfjml" data-v="1" aria-label="Tambah">+</button></div></div>'+
     '<label class="f">Live cooking?</label><div class="seg" style="margin:0">'+[['1','Ya, masak di lokasi'],['0','Tidak, antar jadi']].map(function(x){ return '<button data-a="acflive" data-v="'+x[0]+'" class="'+((f.live?'1':'0')===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div>'+
     '<label class="f">Rincian topping (pcs per varian, boleh diisi setelah acara)</label><div class="toplist">'+tops.map(function(n){ var c = topColor(n);
-      return '<div class="toprow"><span><i style="background:'+c.c+'"></i>'+esc(n)+'</span><div class="step sm"><button data-a="acftop" data-v="'+esc(n)+'" data-i="-10" aria-label="Kurangi 10">−</button><input class="inp qin" data-f="t:'+esc(n)+'" inputmode="numeric" value="'+(f.top[n]||'')+'" placeholder="0"><button data-a="acftop" data-v="'+esc(n)+'" data-i="10" aria-label="Tambah 10">+</button></div></div>'; }).join('')+
+      return '<div class="toprow"><span>'+ikonRasa(n,'si')+esc(n)+'</span><div class="step sm"><button data-a="acftop" data-v="'+esc(n)+'" data-i="-10" aria-label="Kurangi 10">−</button><input class="inp qin" data-f="t:'+esc(n)+'" inputmode="numeric" value="'+(f.top[n]||'')+'" placeholder="0"><button data-a="acftop" data-v="'+esc(n)+'" data-i="10" aria-label="Tambah 10">+</button></div></div>'; }).join('')+
       '</div><p class="muted" id="acfSum" style="margin:6px 0 0">'+acfSumHtml()+'</p>'+(f.lain && f.lain.length ? '<p class="muted">Catatan rincian lama tetap disimpan: '+esc(f.lain.join(', '))+'</p>' : '')+
     '<label class="f">Harga disepakati (kosong = harga daftar <span id="acfDaftar">'+rp(hr.daftar)+'</span>)</label><input class="inp" id="acfHarga" data-f="harga" inputmode="numeric" value="'+esc(f.harga)+'" placeholder="'+num(hr.daftar)+'">'+
     '<label class="f">Transport ditagih</label><div class="row" style="gap:8px"><input class="inp" data-f="transport" inputmode="numeric" value="'+esc(f.transport)+'" placeholder="0" style="flex:1">'+
@@ -2703,7 +2729,7 @@ function bukaGaleri(){
     '<h4>1. Tombol</h4><button class="btn">Tombol utama</button><div class="row" style="margin-top:8px;gap:8px"><button class="btn alt">Tombol kedua</button><button class="btn kuning">Tombol sorot</button></div>'+
     '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><button class="mini">Tombol kecil</button><button class="mini on">Kecil dipilih</button><div class="step"><button>−</button><span>2</span><button>+</button></div></div>'+
     '<h4>2. Pilihan</h4><div class="seg"><button class="on">Hari ini</button><button>7 hari</button><button>Bulan ini</button></div><div class="chips"><span class="chip">Coklat + Keju <i>×2</i></span><span class="fchip">Favorit <small>Rp3.000</small></span></div>'+
-    '<h4>3. Topping</h4><div class="grid">'+tp.map(function(t){ var c = topColor(t.nama); return '<button class="tp" style="background:'+c.bg+'"><i class="dot" style="background:'+c.c+'"></i>'+esc(t.nama)+'</button>'; }).join('')+'</div>'+
+    '<h4>3. Topping</h4><div class="grid g3">'+tp.map(function(t){ var c = topColor(t.nama); return '<button class="tp" style="background:'+c.bg+'">'+ikonRasa(t.nama,'dot')+'<span class="nm">'+esc(t.nama)+'</span></button>'; }).join('')+'</div>'+
     '<h4>4. Kartu & label</h4><div class="card" style="margin:0"><div class="kv"><span>Baris angka</span><b>Rp125.000</b></div><div class="kv" style="border:0"><span>Label</span><b><span class="tag ok">Lunas</span> <span class="tag lat">DP</span> <span class="tag batal">Batal</span></b></div></div>'+
     '<h4>5. Isian</h4><input class="inp" placeholder="Kotak isian">'+
     '<h4>6. Grafik</h4><div class="card" style="margin:0">'+dummy+'</div>'+
