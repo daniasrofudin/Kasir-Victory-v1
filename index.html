@@ -436,7 +436,7 @@ var DEFAULT_CFG = {
   toppings: ['Coklat','Stroberi','Bluberi','Yupi','Pisang','Kacang','Keju','Oreo'].map(function(n){ return {nama:n, premium:false, aktif:true, takaran:0}; }),
   kanal: [
     {nama:'Offline', base:2500, extra:500, prem:500, tampil:true},
-    {nama:'GrabFood', base:3500, extra:500, prem:500, tampil:true},
+    {nama:'GrabFood', base:3500, extra:500, prem:500, tampil:true, tiga:5000},
     {nama:'Online (WA/IG/TikTok)', base:2500, extra:500, prem:500, tampil:true}
   ],
   favorit: [
@@ -597,6 +597,7 @@ function racikPrice(list, kanal){
   list.forEach(function(n){ var t = topInfo(n); if(t && t.premium) prem++; });
   if(list.length===1){ var satu = topInfo(list[0]); /* v3.11: harga khusus 1 topping (Kasir Menu kolom F), mis. Original tetap 2.500 */
     if(satu && Number(satu.harga)>0) return Math.max(0, k.base + Number(satu.harga) - hargaDasarOffline()); }
+  if(list.length>=3 && Number(k.tiga)>0) return Number(k.tiga) + (list.length-3)*k.extra + prem*k.prem; /* v3.14: harga khusus 3 topping (Kasir Menu kolom L) */
   return k.base + (list.length-1)*k.extra + prem*k.prem;
 }
 function paketPrice(p, kanal){ return isGrab(kanal) ? (p.hargaGrab||0) : p.harga; }
@@ -671,7 +672,7 @@ function viewKasirInti(mode){
   if(ks.length>1) h += '<div class="seg">' + ks.map(function(k){ return '<button data-a="kanal" data-v="'+esc(k.nama)+'" class="'+(ui.kanal===k.nama?'on':'')+'">'+esc(k.nama.replace(' (WA/IG/TikTok)',''))+'</button>'; }).join('') + '</div>';
   var c = countsOf(ui.racik), k = kanalInfo(ui.kanal);
   h += '<div class="card"><div class="ch"><b>Racik topping</b><span>tap 2× = dobel</span></div><div class="slots">';
-  if(!ui.racik.length) h += '<span class="hint">Belum ada topping · 1 topping '+rp(k.base)+', tambahan +'+rp(k.extra)+(cfg.toppings.some(function(t){return t.premium;})?', premium +'+rp(k.prem):'')+'</span>';
+  if(!ui.racik.length) h += '<span class="hint">Belum ada topping · 1 topping '+rp(k.base)+', tambahan +'+rp(k.extra)+(Number(k.tiga)>0?', 3 topping '+rp(k.tiga):'')+(cfg.toppings.some(function(t){return t.premium;})?', premium +'+rp(k.prem):'')+'</span>';
   ui.racik.forEach(function(n, i){ var col = topColor(n); h += '<button class="slot" style="background:'+col.bg+'" data-a="unslot" data-i="'+i+'">'+ikonRasa(n,'si')+esc(n)+'<em>×</em></button>'; });
   var tlist = urutTopping(activeToppings());
   h += '</div><div class="grid g3" style="'+gridRows(tlist.length)+'">';
