@@ -1757,13 +1757,16 @@ function ownStok(d){
 }
 function stokDi(d, lok){
   var s = (d.stokLokasi||{})[lok], h = '', hr = hariHitung(d, lok);
+  if(s && lok==='Gudang'){
+    h += '<div class="seg"><button data-a="stotal" data-v="" class="'+(ui.own.stotal?'':'on')+'">Di gudang</button><button data-a="stotal" data-v="1" class="'+(ui.own.stotal?'on':'')+'">Semua lokasi</button></div>';
+    if(ui.own.stotal) return h + stokSemua(d);
+  }
   if(s){
     var utama = s.rows.filter(function(r){ return r.jenis!=='Adonan'; }), adon = s.rows.filter(function(r){ return r.jenis==='Adonan'; });
     h += '<div class="card"><h3>Sisa di '+esc(lok)+' <span>'+(s.tgl ? 'dihitung '+esc(s.tgl)+(s.hari===0?' (hari ini)':' · '+s.hari+' hari lalu') : 'belum pernah dihitung')+'</span></h3>';
     if(hr!==null && hr>7) h += '<p class="hint" style="color:var(--tk-or);font-weight:600;margin:0 0 10px">Sudah '+hr+' hari tidak dihitung, angkanya makin tidak pasti.</p>';
     h += '<div class="ub2">'+urutStok(utama).map(ubinStok).join('')+'</div>';
     if(adon.length){ var na = perluBeli(adon); h += '<details class="lipat" '+(na?'open':'')+'><summary>Bahan adonan'+(na?' <span class="tag batal">'+na+' perlu dibeli</span>':'')+'</summary><div class="ub2">'+urutStok(adon).map(ubinStok).join('')+'</div></details>'; }
-    if(lok==='Gudang') h += '<details class="lipat"><summary>Total semua lokasi</summary>'+stokTotal(d)+'</details>';
     h += '</div>';
   } else if(lok==='Gudang') h += '<div class="card"><h3>Sisa stok total <span>gudang + semua outlet</span></h3>'+stokTotal(d)+'<p class="muted">Sisa per lokasi muncul setelah kode Apps Script (Code.gs) diperbarui ke 3.11.</p></div>';
   else h += '<div class="card"><p class="hint">Sisa per lokasi muncul setelah kode Apps Script (Code.gs) diperbarui ke 3.11.</p></div>';
@@ -1771,6 +1774,13 @@ function stokDi(d, lok){
     h += '<div class="card"><h3>Pemakaian topping <span>'+(x.dari ? esc(x.dari)+' → '+esc(x.sampai) : '')+'</span></h3>'+isiSelisih(x)+'</div>'; });
   h += '<p class="muted">Plus = terpakai lebih banyak dari seharusnya (takaran berlebih, tumpah, tidak tercatat). Minus = lebih sedikit. Wajar ±10%.</p>';
   return h + kartuBuang(d, lok);
+}
+/* Gudang + semua outlet dijumlahkan (angka tab Stok Bahan di Sheet) */
+function stokSemua(d){
+  var rows = (d.stok||[]).map(function(x){ var n = angka(x.sisa), hb = angka(x.habis); return {label:x.label, nama:x.topping || namaBahan(x.label), topping:x.topping||'', jenis:x.jenis||'', satuan:x.satuan, sisa:n===null||isNaN(n)?0:n, habis:hb===null||isNaN(hb)?null:hb, status:n<0?'Hitung ulang':x.status}; });
+  var ut = rows.filter(function(r){ return r.jenis!=='Adonan'; }), ad = rows.filter(function(r){ return r.jenis==='Adonan'; });
+  return '<div class="card"><h3>Sisa semua lokasi <span>gudang + outlet · '+rows.length+' bahan</span></h3><div class="ub2">'+urutStok(ut).map(ubinStok).join('')+'</div>'+
+    (ad.length ? '<p class="sec" style="margin:14px 2px 8px">Bahan adonan</p><div class="ub2">'+urutStok(ad).map(ubinStok).join('')+'</div>' : '')+'</div>';
 }
 function stokTotal(d){ return (d.stok||[]).map(function(s){ return '<div class="kv"><span>'+esc(kapital(namaBahan(s.label)))+(s.habis||s.tgl ? '<br><small class="muted">'+(s.habis?'habis ±'+esc(s.habis)+' hari':'')+(s.tgl?(s.habis?' · ':'')+'hitung '+esc(s.tgl):'')+'</small>' : '')+'</span><b>'+esc(s.sisa||'0')+' '+esc(s.satuan)+' '+tagStatus(s.status)+'</b></div>'; }).join(''); }
 function perluCek(r){ return !r.kurang && (r.persen===null ? !!r.selisih : Math.abs(r.persen)>10); }
@@ -1855,7 +1865,7 @@ function buangOk(){
   save('queue', queue); closeSheet(); toast(kapital(namaBahan(b.bahan))+' '+angkaId(j.n, 4)+' '+satuanDari(b.bahan).toLowerCase()+' dicatat dibuang'); render(); syncNow(); if(b.pemilik) setTimeout(fetchOwner, 5000);
 }
 /* Bawa & kembali: CFD dan pesanan acara */
-function lokasiAcara(){ return cfg.outlet.filter(function(o){ return /cfd|bazar|event|acara/i.test(o); }).concat(['Pesanan']); }
+function lokasiAcara(){ var o = cfg.outlet.filter(function(o){ return /cfd|bazar|event|acara/i.test(o); }); if(!S.url && !o.length) o = ['CFD']; return o.concat(['Pesanan']); }
 function lokasiStok(){ var ac = lokasiAcara(); return ['Gudang'].concat(cfg.outlet.filter(function(o){ return ac.indexOf(o)<0; })); }
 function pesananPilih(){ var d = ui.own.data; return (d && d.pesanan && d.pesanan.pilih) || []; }
 function pilihPesananHtml(id, val){
@@ -2139,13 +2149,18 @@ function belanjaOk(){
   ['bNom','bKet','bJml'].forEach(function(i){ var e=$(i); if(e) e.value=''; }); var bb=$('bBahan'); if(bb) bb.value=''; bacaKet($('bJml'));
   toast('Belanja '+rp(nom)+' tersimpan'); syncNow(); setTimeout(fetchOwner, 4000);
 }
-/* Hitung stok per lokasi */
+/* Hitung stok per lokasi. Tanggal yang disimpan = stok akhir hari itu: sebelum buka (atau lewat tengah malam setelah tutup) = kemarin */
+function hitTgl(w, now){ var t = new Date(now || Date.now()); return dKey(new Date(t.getTime() - (w==='buka' || t.getHours()<5 ? 86400000 : 0))); }
+function hitWaktu(now){ var j = new Date(now || Date.now()).getHours(); return j>=5 && j<14 ? 'buka' : 'tutup'; }
+function tglIndo(k){ return k.slice(8)+'/'+k.slice(5,7)+'/'+k.slice(0,4); }
 function openHitung(){
-  var hs = ui.hit || (ui.hit = {lokasi:'Gudang', waktu:'tutup', semua:false});
+  var hs = ui.hit || (ui.hit = {lokasi:'Gudang', waktu:hitWaktu(), semua:false});
   var list = bahanInfo().filter(function(b){ return hs.lokasi==='Gudang' || hs.semua || b.topping || b.jenis==='Dasar'; }), isi = ui.hitIsi || (ui.hitIsi = {});
   var h = '<div class="sheet"><h2>Hitung stok</h2>'+
     '<label class="f">Lokasi</label><div class="seg" style="margin:0">'+lokasiStok().map(function(l){ return '<button data-a="hitlok" data-v="'+esc(l)+'" class="'+(hs.lokasi===l?'on':'')+'">'+esc(l)+'</button>'; }).join('')+'</div>'+
-    '<label class="f">Kapan dihitung?</label><div class="seg" style="margin:0"><button data-a="hitwkt" data-v="tutup" class="'+(hs.waktu==='tutup'?'on':'')+'">Setelah tutup<br><small style="font-weight:500">tanggal '+tglTampil(new Date())+'</small></button><button data-a="hitwkt" data-v="buka" class="'+(hs.waktu==='buka'?'on':'')+'">Sebelum buka<br><small style="font-weight:500">tanggal '+tglTampil(new Date(Date.now()-86400000))+'</small></button></div>'+
+    '<label class="f">Kapan dihitung?</label><div class="seg" style="margin:0">'+['buka','tutup'].map(function(w){ var d = new Date(Date.now() - (w==='tutup' && new Date().getHours()<5 ? 86400000 : 0));
+      return '<button data-a="hitwkt" data-v="'+w+'" class="'+(hs.waktu===w?'on':'')+'">'+(w==='buka'?'Sebelum buka':'Setelah tutup')+'<br><small style="font-weight:500">'+namaHari(d)+' '+tglTampil(d)+'</small></button>'; }).join('')+'</div>'+
+    '<p class="muted" style="margin:6px 0 0">Tercatat sebagai <b>stok akhir '+tglIndo(hitTgl(hs.waktu))+'</b>'+(hs.waktu==='buka' ? ', karena belum ada penjualan hari ini.' : '.')+'</p>'+
     '<label class="f">Dihitung oleh</label><select class="inp" id="hOleh">'+pemilikList().map(function(n){ return '<option'+(hs.oleh===n?' selected':'')+'>'+esc(n)+'</option>'; }).join('')+'</select>'+
     '<p class="muted" style="margin-top:12px">Bahan kg boleh ditulis <b>0,45</b> (kg) atau <b>450</b> (gram). Isi <b>0</b> kalau habis. Kosong = tidak dihitung.</p>';
   list.forEach(function(b, i){ var x = isi[b.label] || {};
@@ -2165,7 +2180,7 @@ function sudahHitung(lok, tgl){
   return ada;
 }
 function hitungOk(){
-  var hs = ui.hit, tgl = hs.waktu==='buka' ? tglKey(-1) : tglKey(0), oleh = ($('hOleh')||{}).value, recs = [], bad = false, tny = null;
+  var hs = ui.hit, tgl = hitTgl(hs.waktu), oleh = ($('hOleh')||{}).value, recs = [], bad = false, tny = null;
   Array.prototype.forEach.call(document.querySelectorAll('[id^="hq"]'), function(inp){
     var x = bacaInp(inp), v = x.n; if(v===null) return; if(x.tanya){ tny = tny || inp; return; } if(isNaN(v) || v<0){ bad = true; return; }
     var id = 'HIT-'+S.device+'-'+Date.now().toString(36).toUpperCase()+'-'+recs.length;
@@ -2857,7 +2872,7 @@ function demoOwnerData(){
   function dm(d){ return pad(d.getDate())+'/'+pad(d.getMonth()+1); }
   return {waktu:dm(new Date())+' '+jam(new Date()), outlets:cfg.outlet, penjualan:{hari:per(210000), minggu:per(1500000), bulan:per(5400000)},
     pesanan:{jumlah:3, pendapatan:1590000, laba:540000, mendatang:[{kode:'PSN-0005', hari:1, tgl:dm(bsk), nama:'Bu Rina', paket:'Paket Single (150 pcs)', status:'DP', sisa:345000},{kode:'PSN-0006', hari:5, tgl:dm(ld), nama:'Pak Joko', paket:'Paket Mini (240 pcs)', status:'Lunas', sisa:0}], pilih:[]},
-    stok:[{label:'keju (kg)', satuan:'kg', sisa:'2,05', habis:'14', status:'Aman'},{label:'coklat meses (KG)', satuan:'KG', sisa:'9,9', habis:'40', status:'Aman'},{label:'oreo (kg)', satuan:'kg', sisa:'0,3', habis:'2', status:'Menipis'}],
+    stok:demoStok(outs),
     absen:{hariIni:[{nama:'Rina', outlet:outs[0], shift:'Shift 1', masuk:'09:58', telat:0, pulang:''}], bulan:[{nama:'Rina', shift:18, jam:107.5, telatKali:1, telatMenit:7}]},
     belanja:[], selisih:demoSelisih(outs), stokLokasi:demoStokLokasi(outs), buang:[{tgl:dm(new Date(Date.now()-86400000)), hari:1, lokasi:outs[0], bahan:'pisang (biji)', jumlah:4, alasan:'Basi / kedaluwarsa', oleh:'Dani', rp:0}], hitungAda:[], gs:'3.11', koreksi:{menunggu:[{id:'K1', waktu:'15:20', outlet:outs[1]||outs[0], oleh:'Budi', jenis:'Batal', nominal:7500, alasan:'salah input dobel', tx:'T1'}], hariIni:{batal:0, bayar:0}},
     memberPesan:{ultah:[{id:'M1', nama:'Sinta', lahir:'23/11', kunjungan:6, belanja:94000, wa:'08123'}], kangen:[], kangenHari:30},
@@ -2866,9 +2881,10 @@ function demoOwnerData(){
 function demoStokLokasi(outs){
   function r(l, t, j, s, h, st){ return {label:l, nama:t||namaBahan(l), jenis:j, topping:t, satuan:satuanDari(l), sisa:s, habis:h, status:st}; }
   var o = {}, n = new Date(Date.now()-3*86400000), m = new Date(Date.now()-12*86400000);
-  o.Gudang = {tgl:pad(n.getDate())+'/'+pad(n.getMonth()+1), hari:3, rows:[r('coklat meses (KG)','Coklat','Topping',7.4,35,'Aman'),r('keju (kg)','Keju','Topping',1.6,14,'Aman'),r('oreo (kg)','Oreo','Topping',0,0,'Habis'),r('pisang (biji)','Pisang','Topping',14,3,'Menipis'),r('kacang (kg)','Kacang','Topping',0.64,20,'Aman'),r('susu kental manis (KLG)','','Dasar',31.4,45,'Aman'),
-    r('tepung terigu (KG)','','Adonan',19.4,21,'Aman'),r('gula pasir (KG)','','Adonan',-3.31,null,'Hitung ulang'),r('telur (butir)','','Adonan',6,1,'Menipis')]};
-  outs.forEach(function(x, i){ var t = i ? m : n; o[x] = {tgl:pad(t.getDate())+'/'+pad(t.getMonth()+1), hari:i?12:3, rows:[r('coklat meses (KG)','Coklat','Topping',1.45,9,'Aman'),r('keju (kg)','Keju','Topping',i?0.12:0.44,i?1:5,i?'Menipis':'Aman'),r('oreo (kg)','Oreo','Topping',0.31,6,'Aman'),r('pisang (biji)','Pisang','Topping',i?5:8,3,'Aman'),r('kacang (kg)','Kacang','Topping',null,null,'Belum dihitung'),r('susu kental manis (KLG)','','Dasar',2.6,7,'Aman')]}; });
+  var bh = [['coklat meses (KG)','Coklat',7.4,35],['keju (kg)','Keju',1.6,14],['kacang (kg)','Kacang',0.64,20],['oreo (kg)','Oreo',0,0,'Habis'],['selai blueberry (kg)','Bluberi',4.4,50],['selai strawberry (kg)','Stroberi',4.2,48],['pisang (biji)','Pisang',14,3,'Menipis'],['yupi (biji)','Yupi',210,30],['susu kental manis (KLG)','',31.4,45],
+    ['tepung terigu (KG)','',19.4,21],['tepung beras (KG)','',7.2,11],['gula pasir (KG)','',-3.31,null,'Hitung ulang'],['telur (butir)','',6,1,'Menipis'],['garam (kg)','',0.15,90],['mentega (KG)','',8.6,20],['vanili los (kg)','',0.32,90],['vanili larome (kg)','',0.04,21]];
+  o.Gudang = {tgl:pad(n.getDate())+'/'+pad(n.getMonth()+1), hari:3, rows:bh.map(function(b, i){ return r(b[0], b[1], i<8?'Topping':i===8?'Dasar':'Adonan', b[2], b[3], b[4]||'Aman'); })};
+  outs.forEach(function(x, i){ var t = i ? m : n; o[x] = {tgl:pad(t.getDate())+'/'+pad(t.getMonth()+1), hari:i?12:3, rows:bh.slice(0,9).map(function(b, k){ var tp = i && k===1, v = tp ? 0.12 : k===6 ? 8 : k===7 ? 18 : k===8 ? 2.6 : [1.45,0.44,0.2,0.31,0.5,0.45][k]; return r(b[0], b[1], k<8?'Topping':'Dasar', v, tp?1:7, tp?'Menipis':'Aman'); })}; });
   return o;
 }
 function demoSelisih(outs){
@@ -2881,6 +2897,7 @@ function demoSelisih(outs){
   out.push({lokasi:'Pesanan', judul:'Pesanan PSN-0004 · Bu Rina', tgl:iso(2), rows:[b('Coklat',700,625,64),b('Keju',350,310,45),b('Oreo',350,400,53)]}, {lokasi:'Pesanan', judul:'Pesanan PSN-0003 · Pak Joko', tgl:iso(9), rows:[b('Coklat',500,520,64),b('Keju',250,240,45)]});
   return out;
 }
+function demoStok(outs){ var sl = demoStokLokasi(outs); return sl.Gudang.rows.map(function(g, i){ var t = g.sisa; outs.forEach(function(o){ var x = sl[o].rows[i]; if(x) t += x.sisa; }); return {label:g.label, jenis:g.jenis, topping:g.topping, satuan:g.satuan, sisa:angkaId(t), habis:g.habis===null?'':String(g.habis), status:t<=0?'Habis':g.status==='Habis'?'Menipis':g.status}; }); }
 function demoDash(){
   var rnd = acak(11), now = new Date(), tg = now.getDate(), nH = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
   var nmB = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
@@ -3232,7 +3249,7 @@ document.addEventListener('click', function(e){
     case 'acfst': ui.acf.status = v; ui.acf.manual = true; acfSegar(); break;
     case 'acfok': acfOk(); break;
     case 'ownper': ui.own.period = v; render(); break;
-    case 'hitung': ui.hitIsi = {}; if(ui.own.open && ui.own.tab==='stok' && lokasiStok().indexOf(ui.own.slok)>=0){ ui.hit = ui.hit || {waktu:'tutup', semua:false}; ui.hit.lokasi = ui.own.slok; } openHitung(); break;
+    case 'hitung': ui.hitIsi = {}; if(ui.hit) ui.hit.waktu = hitWaktu(); if(ui.own.open && ui.own.tab==='stok' && lokasiStok().indexOf(ui.own.slok)>=0){ ui.hit = ui.hit || {waktu:hitWaktu(), semua:false}; ui.hit.lokasi = ui.own.slok; } openHitung(); break;
     case 'hitlok': simpanHitung(); ui.hit.lokasi = v; openHitung(); break;
     case 'hitwkt': simpanHitung(); ui.hit.waktu = v; openHitung(); break;
     case 'hitok': hitungOk(); break;
@@ -3240,6 +3257,7 @@ document.addEventListener('click', function(e){
     case 'hitbalik': openHitung(); break;
     case 'satpilih': var sp = v.split('|'), si = $(sp[0]); if(si){ si.setAttribute('data-u', sp[1]); bacaKet(si); } break;
     case 'slok': ui.own.slok = v; ui.own.anim = 'in'; render(); break;
+    case 'stotal': ui.own.stotal = v; render(); break;
     case 'sacara': ui.own.sacara = v; render(); break;
     case 'buangown': ui.buang = {pemilik:true, lokasi: lokasiStok().indexOf(ui.own.slok)>=0 && ui.own.tab==='stok' ? ui.own.slok : 'Gudang'}; openBuang(true); break;
     case 'buangkasir': ui.buang = {pemilik:false}; openBuang(false); break;
