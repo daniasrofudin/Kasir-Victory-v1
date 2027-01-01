@@ -3207,7 +3207,7 @@ function pdfBulan(d){
   function f(n){ return Number(n).toFixed(2); }
   function warna(c){ return [1,3,5].map(function(i){ return f(parseInt(c.substr(i,2),16)/255); }).join(' '); }
   function kotak(a, y, w, h, c){ out += warna(c)+' rg '+f(a)+' '+f(H-y-h)+' '+f(w)+' '+f(h)+' re f\n'; }
-  function tx(t, a, y, uk, o){ o = o||{}; t = pdfTeks(t); if(o.mx) while(t.length>3 && pdfLebar(t, uk, o.b)>o.mx) t = t.replace(/(\.\.)?.$/, '').replace(/\s+$/,'')+'..'; if(o.r) a -= pdfLebar(t, uk, o.b);
+  function tx(t, a, y, uk, o){ o = o||{}; t = pdfTeks(t); if(o.mx && pdfLebar(t, uk, o.b)>o.mx){ while(t.length>1 && pdfLebar(t+'..', uk, o.b)>o.mx) t = t.slice(0, -1); t = t.replace(/\s+$/, '')+'..'; } if(o.r) a -= pdfLebar(t, uk, o.b);
     out += 'BT '+warna(o.c||'#2A211C')+' rg /F'+(o.b?2:1)+' '+uk+' Tf '+f(a)+' '+f(H-y)+' Td ('+t.replace(/([\\()])/g, '\\$1')+') Tj ET\n'; }
   function judul(t, a, y, w){ tx(t, a, y, 11, {b:1}); kotak(a, y+4, w, 1.2, '#FFB648'); return y+18; }
   function baris(l, v, a, y, w, o){ o = o||{}; tx(l, a, y, 9, {b:o.b, mx:w-pdfLebar(v, 9, o.b)-8, c:o.c}); tx(v, a+w, y, 9, {b:o.b, r:1, c:o.c}); return y+14; }
